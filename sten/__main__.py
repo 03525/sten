@@ -135,7 +135,7 @@ def get(event: tk.Event) -> Optional[str]:
 def showfile() -> None:
     """Show a previously created stego-object."""
     with suppress(AttributeError, OSError):
-        os.startfile(Var_output.get(), operation="open")
+        os.startfile(Var_output.get())
 
 
 def encode(event: tk.Event) -> None:
