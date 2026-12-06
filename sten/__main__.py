@@ -18,7 +18,7 @@ from contextlib import suppress
 from tkinter import ttk
 from tkinter.font import Font
 from tkinter.scrolledtext import ScrolledText
-from typing import NoReturn, Optional
+from typing import ClassVar, NoReturn, Optional
 
 import numpy as np
 from PIL import Image
@@ -38,23 +38,23 @@ from sten.utils import nona, splitext
 class Glob:
     """Global "control" variables for the internal module."""
 
-    bb: tuple[tuple[int, int], ...]
-    limit: int
+    bb: ClassVar[tuple[tuple[int, int], ...]]
+    limit: ClassVar[int]
 
 
 @dataclasses.dataclass
 class Picture:
     """Image properties of a previously opened picture file."""
 
-    px: int
-    imgdata: NDArray
-    size: tuple[int, int]
-    mode: str
+    px: ClassVar[int]
+    imgdata: ClassVar[NDArray]
+    size: ClassVar[tuple[int, int]]
+    mode: ClassVar[str]
 
-    filename: str
-    extension: str
+    filename: ClassVar[str]
+    extension: ClassVar[str]
 
-    properties: tuple[str, ...]
+    properties: ClassVar[tuple[str, ...]]
 
 
 def get(event: tk.Event) -> Optional[str]:
@@ -125,7 +125,7 @@ def get(event: tk.Event) -> Optional[str]:
         Var_opened.set(file)
         Var_output.set("")
 
-        B_show["state"] = tk.DISABLED
+        button_show["state"] = tk.DISABLED
 
         return None
 
@@ -140,7 +140,7 @@ def showfile() -> None:
 
 def encode(event: tk.Event) -> None:
     """Create a stego-object."""
-    name, key = X_ciphers.get(), E_key.get()
+    name, key = combobox_ciphers.get(), entry_key.get()
 
     if (not key) and name:
         return
@@ -199,7 +199,7 @@ def encode(event: tk.Event) -> None:
 
     pixels = list(range(Picture.px))
 
-    if seed := E_prng.get():
+    if seed := entry_prng.get():
         random.seed(seed)
         random.shuffle(pixels)
 
@@ -230,14 +230,14 @@ def encode(event: tk.Event) -> None:
 
     Var_output.set(output)
 
-    B_show["state"] = tk.NORMAL
+    button_show["state"] = tk.NORMAL
 
     mb.showinfo(message="File is encoded!")
 
 
 def decode(event: tk.Event) -> None:
     """Extract an embedded message from a stego-object."""
-    name, key = X_ciphers.get(), E_key.get()
+    name, key = combobox_ciphers.get(), entry_key.get()
 
     if (not key) and name:
         return
@@ -246,7 +246,7 @@ def decode(event: tk.Event) -> None:
 
     pixels = list(range(Picture.px))
 
-    if seed := E_prng.get():
+    if seed := entry_prng.get():
         random.seed(seed)
         random.shuffle(pixels)
 
@@ -297,11 +297,11 @@ def decode(event: tk.Event) -> None:
     tabs["decoded"].insert("1.0", message)
     tabs["decoded"]["state"] = tk.DISABLED
 
-    N_stego.select(tabs["decoded"])
+    notebook_stego.select(tabs["decoded"])
 
     Var_output.set("")
 
-    B_show["state"] = tk.DISABLED
+    button_show["state"] = tk.DISABLED
 
     mb.showinfo(message="File is decoded!")
 
@@ -341,7 +341,7 @@ def properties() -> None:
     mb.showinfo(message="\n".join(getattr(Picture, "properties", [])))
 
 
-def close(event: tk.Event) -> None:
+def close(*args) -> None:
     """Save preferences and destroy the main window."""
     if cnf["ConfirmExit"].get():
         if not mb.askokcancel(message="Are you sure you want to exit?"):
@@ -373,9 +373,9 @@ def focus(event: tk.Event) -> None:
 def popup(event: tk.Event) -> None:
     """Show context menu."""
     try:
-        M_edit.tk_popup(event.x_root, event.y_root)
+        menu_edit.tk_popup(event.x_root, event.y_root)
     finally:
-        M_edit.grab_release()
+        menu_edit.grab_release()
 
 
 def always() -> None:
@@ -395,29 +395,29 @@ def activate(event: tk.Event) -> None:
     root.bind(VEvent.OPEN_FILE, get)
     root.bind(VEvent.OPEN_FILE, f5, add="+")
 
-    M_edit.entryconfigure(MENU_ITEM_INDEX_UNDO, state=tk.NORMAL)
-    M_edit.entryconfigure(MENU_ITEM_INDEX_REDO, state=tk.NORMAL)
-    M_edit.entryconfigure(MENU_ITEM_INDEX_CUT, state=tk.NORMAL)
-    M_edit.entryconfigure(MENU_ITEM_INDEX_COPY, state=tk.NORMAL)
-    M_edit.entryconfigure(MENU_ITEM_INDEX_PASTE, state=tk.NORMAL)
+    menu_edit.entryconfigure(MENU_ITEM_INDEX_UNDO, state=tk.NORMAL)
+    menu_edit.entryconfigure(MENU_ITEM_INDEX_REDO, state=tk.NORMAL)
+    menu_edit.entryconfigure(MENU_ITEM_INDEX_CUT, state=tk.NORMAL)
+    menu_edit.entryconfigure(MENU_ITEM_INDEX_COPY, state=tk.NORMAL)
+    menu_edit.entryconfigure(MENU_ITEM_INDEX_PASTE, state=tk.NORMAL)
 
     root.bind(VEvent.UNDO, f5)
     root.bind(VEvent.REDO, f5)
     root.bind(VEvent.CUT, f5)
     root.bind(VEvent.PASTE, f5)
 
-    E_prng["state"] = tk.NORMAL
+    entry_prng["state"] = tk.NORMAL
 
-    X_ciphers["state"] = "readonly"
-    X_ciphers.bind("<<ComboboxSelected>>", f5)
+    combobox_ciphers["state"] = "readonly"
+    combobox_ciphers.bind("<<ComboboxSelected>>", f5)
 
-    E_key["state"] = tk.NORMAL
-    E_key.bind("<KeyRelease>", f5)
+    entry_key["state"] = tk.NORMAL
+    entry_key.bind("<KeyRelease>", f5)
 
-    N_stego.tab(tabs["message"], state=tk.NORMAL)
-    N_stego.tab(tabs["decoded"], state=tk.NORMAL)
+    notebook_stego.tab(tabs["message"], state=tk.NORMAL)
+    notebook_stego.tab(tabs["decoded"], state=tk.NORMAL)
 
-    N_stego.select(tabs["message"])
+    notebook_stego.select(tabs["message"])
 
     tabs["message"]["state"] = tk.NORMAL
     tabs["message"]["bg"] = Color.WHITE
@@ -435,42 +435,42 @@ def activate(event: tk.Event) -> None:
         scl.bind("<B3-Motion>", f5)
 
 
-def f5(event: tk.Event) -> None:
+def f5(event) -> None:
     """The ultimate refresh function."""
     widget = event.widget
 
-    name = X_ciphers.get()
+    name = combobox_ciphers.get()
 
-    if widget is not X_ciphers:
+    if widget is not combobox_ciphers:
         pass
     else:
-        E_key.delete("0", tk.END)
-        E_key["vcmd"] = nv[name]  # Update validate command
+        entry_key.delete("0", tk.END)
+        entry_key["vcmd"] = nv[name]  # Update validate command
 
     message = tabs["message"].get("1.0", tk.END)[:-1]
 
-    key = E_key.get()
+    key = entry_key.get()
 
     # Activate/deactivate encode/decode features
     if (not key) and name:
         root.unbind(VEvent.ENCODE)
         root.unbind(VEvent.DECODE)
-        M_file.entryconfigure(MENU_ITEM_INDEX_ENCODE, state=tk.DISABLED)
-        M_file.entryconfigure(MENU_ITEM_INDEX_DECODE, state=tk.DISABLED)
-        B_encode["state"] = tk.DISABLED
-        B_decode["state"] = tk.DISABLED
+        menu_file.entryconfigure(MENU_ITEM_INDEX_ENCODE, state=tk.DISABLED)
+        menu_file.entryconfigure(MENU_ITEM_INDEX_DECODE, state=tk.DISABLED)
+        button_encode["state"] = tk.DISABLED
+        button_decode["state"] = tk.DISABLED
     else:
         root.bind(VEvent.DECODE, decode)
-        M_file.entryconfigure(MENU_ITEM_INDEX_DECODE, state=tk.NORMAL)
-        B_decode["state"] = tk.NORMAL
+        menu_file.entryconfigure(MENU_ITEM_INDEX_DECODE, state=tk.NORMAL)
+        button_decode["state"] = tk.NORMAL
         if message:
             root.bind(VEvent.ENCODE, encode)
-            M_file.entryconfigure(MENU_ITEM_INDEX_ENCODE, state=tk.NORMAL)
-            B_encode["state"] = tk.NORMAL
+            menu_file.entryconfigure(MENU_ITEM_INDEX_ENCODE, state=tk.NORMAL)
+            button_encode["state"] = tk.NORMAL
         else:
             root.unbind(VEvent.ENCODE)
-            M_file.entryconfigure(MENU_ITEM_INDEX_ENCODE, state=tk.DISABLED)
-            B_encode["state"] = tk.DISABLED
+            menu_file.entryconfigure(MENU_ITEM_INDEX_ENCODE, state=tk.DISABLED)
+            button_encode["state"] = tk.DISABLED
 
     bb = {
         band: lsb
@@ -500,7 +500,7 @@ def f5(event: tk.Event) -> None:
 
     left = limit - used
 
-    F_book["text"] = information.substitute(used=used, left=left, limit=limit)
+    frame_book["text"] = info.substitute(used=used, left=left, limit=limit)
 
     if event.char in [""]:
         pass
@@ -518,14 +518,14 @@ def schedule(ms: int) -> None:
     """Periodic file existence check."""
     output = Var_output.get()
 
-    B_show["state"] = tk.NORMAL if os.path.exists(output) else tk.DISABLED
+    button_show["state"] = tk.NORMAL if os.path.exists(output) else tk.DISABLED
 
     root.after(ms, schedule, ms)
 
 
-###################
-# /!\ Logging /!\ #
-###################
+###########
+# Logging #
+###########
 def exception(*args) -> NoReturn:
     """Report callback exception."""
     if args[0] is not KeyboardInterrupt:
@@ -535,16 +535,16 @@ def exception(*args) -> NoReturn:
 
 sys.excepthook = exception
 
-#######################
-# Windows OS Specific #
-#######################
+####################
+# Windows Specific #
+####################
 with suppress(AttributeError):
     ctypes.windll.shcore.SetProcessDpiAwareness(2)
-    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID()
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("steg.sten")
 
-################
-# /|\ Root /|\ #
-################
+########
+# Root #
+########
 root = tk.Tk()
 
 root.report_callback_exception = exception
@@ -610,9 +610,9 @@ root.configure(menu=menu)
 ##############
 # Menu: File #
 ##############
-M_file = tk.Menu(menu, tearoff=False)
+menu_file = tk.Menu(menu, tearoff=False)
 
-menu.add_cascade(label="File", menu=M_file, state=tk.NORMAL, underline=0)
+menu.add_cascade(label="File", menu=menu_file, state=tk.NORMAL, underline=0)
 
 IMAGE_OPEN_FILE = tk.PhotoImage(data=IMAGE_DATA_OPEN_FILE)
 IMAGE_SHOW_FILE = tk.PhotoImage(data=IMAGE_DATA_SHOW_FILE)
@@ -626,7 +626,7 @@ root.event_add(VEvent.EXIT, *SEQUENCE_EXIT)
 root.event_add(VEvent.DECODE, *SEQUENCE_DECODE)
 root.event_add(VEvent.PREFERENCES, *SEQUENCE_PREFERENCES)
 
-M_file.add_command(
+menu_file.add_command(
     accelerator=Hotkey.OPEN_FILE,
     command=lambda: root.event_generate(VEvent.OPEN_FILE),
     compound=tk.LEFT,
@@ -640,9 +640,9 @@ root.bind(VEvent.OPEN_FILE, get)
 root.bind(VEvent.OPEN_FILE, activate, add="+")
 root.bind(VEvent.OPEN_FILE, f5, add="+")
 
-M_file.add_separator()
+menu_file.add_separator()
 
-M_file.add_command(
+menu_file.add_command(
     accelerator=Hotkey.ENCODE,
     command=lambda: root.event_generate(VEvent.ENCODE),
     compound=tk.LEFT,
@@ -652,7 +652,7 @@ M_file.add_command(
     underline=0,
 )
 
-M_file.add_command(
+menu_file.add_command(
     accelerator=Hotkey.DECODE,
     command=lambda: root.event_generate(VEvent.DECODE),
     compound=tk.LEFT,
@@ -662,9 +662,9 @@ M_file.add_command(
     underline=0,
 )
 
-M_file.add_separator()
+menu_file.add_separator()
 
-M_file.add_command(
+menu_file.add_command(
     accelerator=Hotkey.PREFERENCES,
     command=lambda: root.event_generate(VEvent.PREFERENCES),
     compound=tk.LEFT,
@@ -676,16 +676,16 @@ M_file.add_command(
 
 root.bind(VEvent.PREFERENCES, preferences)
 
-M_file.add_command(
+menu_file.add_command(
     command=properties,
     label="Image Properties",
     state=tk.NORMAL,
     underline=7,
 )
 
-M_file.add_separator()
+menu_file.add_separator()
 
-M_file.add_command(
+menu_file.add_command(
     accelerator=Hotkey.EXIT,
     command=lambda: root.event_generate(VEvent.EXIT),
     label="Exit",
@@ -698,9 +698,9 @@ root.bind(VEvent.EXIT, close)
 ##############
 # Menu: Edit #
 ##############
-M_edit = tk.Menu(menu, tearoff=False)
+menu_edit = tk.Menu(menu, tearoff=False)
 
-menu.add_cascade(label="Edit", menu=M_edit, state=tk.NORMAL, underline=0)
+menu.add_cascade(label="Edit", menu=menu_edit, state=tk.NORMAL, underline=0)
 
 IMAGE_UNDO = tk.PhotoImage(data=IMAGE_DATA_UNDO)
 IMAGE_REDO = tk.PhotoImage(data=IMAGE_DATA_REDO)
@@ -722,7 +722,7 @@ root.event_add(VEvent.CUT, *SEQUENCE_CUT)
 root.event_add(VEvent.COPY, *SEQUENCE_COPY)
 root.event_add(VEvent.PASTE, *SEQUENCE_PASTE)
 
-M_edit.add_command(
+menu_edit.add_command(
     accelerator=Hotkey.UNDO,
     command=lambda: manipulate(VEvent.UNDO),
     compound=tk.LEFT,
@@ -732,7 +732,7 @@ M_edit.add_command(
     underline=0,
 )
 
-M_edit.add_command(
+menu_edit.add_command(
     accelerator=Hotkey.REDO,
     command=lambda: manipulate(VEvent.REDO),
     compound=tk.LEFT,
@@ -742,9 +742,9 @@ M_edit.add_command(
     underline=0,
 )
 
-M_edit.add_separator()
+menu_edit.add_separator()
 
-M_edit.add_command(
+menu_edit.add_command(
     accelerator=Hotkey.CUT,
     command=lambda: manipulate(VEvent.CUT),
     compound=tk.LEFT,
@@ -754,7 +754,7 @@ M_edit.add_command(
     underline=2,
 )
 
-M_edit.add_command(
+menu_edit.add_command(
     accelerator=Hotkey.COPY,
     command=lambda: manipulate(VEvent.COPY),
     compound=tk.LEFT,
@@ -764,7 +764,7 @@ M_edit.add_command(
     underline=0,
 )
 
-M_edit.add_command(
+menu_edit.add_command(
     accelerator=Hotkey.PASTE,
     command=lambda: manipulate(VEvent.PASTE),
     compound=tk.LEFT,
@@ -777,29 +777,29 @@ M_edit.add_command(
 ################
 # Menu: Window #
 ################
-M_window = tk.Menu(menu, tearoff=False)
+menu_window = tk.Menu(menu, tearoff=False)
 
-menu.add_cascade(label="Window", menu=M_window, state=tk.NORMAL, underline=0)
+menu.add_cascade(label="Window", menu=menu_window, state=tk.NORMAL, underline=0)
 
 IMAGE_RESET = tk.PhotoImage(data=IMAGE_DATA_RESET)
 
-M_window.add_checkbutton(
+menu_window.add_checkbutton(
     command=always,
     label="Always on Top",
     state=tk.NORMAL,
     underline=7,
 )
 
-M_window.add_checkbutton(
+menu_window.add_checkbutton(
     command=transparent,
     label="Transparent",
     state=tk.NORMAL,
     underline=0,
 )
 
-M_window.add_separator()
+menu_window.add_separator()
 
-M_window.add_command(
+menu_window.add_command(
     command=lambda: root.wm_geometry(GEOMETRY),
     compound=tk.LEFT,
     image=IMAGE_RESET,
@@ -811,13 +811,13 @@ M_window.add_command(
 ##############
 # Menu: Help #
 ##############
-M_help = tk.Menu(menu, tearoff=False)
+menu_help = tk.Menu(menu, tearoff=False)
 
-menu.add_cascade(label="Help", menu=M_help, state=tk.NORMAL, underline=0)
+menu.add_cascade(label="Help", menu=menu_help, state=tk.NORMAL, underline=0)
 
 IMAGE_ABOUT = tk.PhotoImage(data=IMAGE_DATA_ABOUT)
 
-M_help.add_command(
+menu_help.add_command(
     command=lambda: mb.showinfo(message=sten.VERSION),
     compound=tk.LEFT,
     image=IMAGE_ABOUT,
@@ -852,24 +852,24 @@ frame.pack_configure(
 ################
 # Frame: Stego #
 ################
-F_stego = tk.Frame(
+frame_stego = tk.Frame(
     frame,
     bd=Border.THIN,
     bg=Color.BLACK,
     relief=tk.RIDGE,
 )
 
-F_stego.pack_propagate(True)
+frame_stego.pack_propagate(True)
 
-F_stego.grid_configure(
+frame_stego.grid_configure(
     row=0, column=0, padx=PX, pady=PY, sticky=tk.NSEW
 )
 
-#################
-# Encode Button #
-#################
-B_encode = tk.Button(
-    F_stego,
+##################
+# Button: Encode #
+##################
+button_encode = tk.Button(
+    frame_stego,
     activebackground=Color.WHITE,
     anchor=tk.CENTER,
     bd=Border.WIDE,
@@ -884,15 +884,15 @@ B_encode = tk.Button(
     text="Encode",
 )
 
-B_encode.pack_configure(
+button_encode.pack_configure(
     expand=True, fill=tk.BOTH, padx=PX, pady=PY, side=tk.LEFT
 )
 
-#################
-# Decode Button #
-#################
-B_decode = tk.Button(
-    F_stego,
+##################
+# Button: Decode #
+##################
+button_decode = tk.Button(
+    frame_stego,
     activebackground=Color.WHITE,
     anchor=tk.CENTER,
     bd=Border.WIDE,
@@ -907,29 +907,29 @@ B_decode = tk.Button(
     text="Decode",
 )
 
-B_decode.pack_configure(
+button_decode.pack_configure(
     expand=True, fill=tk.BOTH, padx=PX, pady=PY, side=tk.LEFT
 )
 
 ###############
 # Frame: Info #
 ###############
-F_info = tk.Frame(
+frame_info = tk.Frame(
     frame,
     bd=Border.THIN,
     bg=Color.BLACK,
     relief=tk.RIDGE,
 )
 
-F_info.grid_propagate(True)
+frame_info.grid_propagate(True)
 
-F_info.grid_rowconfigure(index=0, weight=1)
-F_info.grid_rowconfigure(index=1, weight=1)
-F_info.grid_columnconfigure(index=0, weight=0)
-F_info.grid_columnconfigure(index=1, weight=1)
-F_info.grid_columnconfigure(index=2, weight=0)
+frame_info.grid_rowconfigure(index=0, weight=1)
+frame_info.grid_rowconfigure(index=1, weight=1)
+frame_info.grid_columnconfigure(index=0, weight=0)
+frame_info.grid_columnconfigure(index=1, weight=1)
+frame_info.grid_columnconfigure(index=2, weight=0)
 
-F_info.grid_configure(
+frame_info.grid_configure(
     row=0, column=1, padx=PX, pady=PY, sticky=tk.NSEW
 )
 
@@ -937,7 +937,7 @@ F_info.grid_configure(
 # Opened File Section #
 #######################
 tk.Label(
-    F_info,
+    frame_info,
     anchor=tk.CENTER,
     bd=Border.NONE,
     bg=Color.BLACK,
@@ -949,7 +949,7 @@ tk.Label(
 ).grid_configure(row=0, column=0, padx=PX, pady=PY, sticky=tk.NSEW)
 
 tk.Entry(
-    F_info,
+    frame_info,
     bd=Border.NONE,
     fg=Color.BLACK,
     readonlybackground=Color.BUTTON,
@@ -959,8 +959,8 @@ tk.Entry(
     textvariable=(Var_opened := tk.StringVar()),
 ).grid_configure(row=0, column=1, ipady=IY, padx=PX, pady=PY, sticky=tk.NSEW)
 
-B_open = tk.Button(
-    F_info,
+button_open = tk.Button(
+    frame_info,
     activebackground=Color.WHITE,
     anchor=tk.CENTER,
     bd=Border.WIDE,
@@ -974,7 +974,7 @@ B_open = tk.Button(
     takefocus=True,
 )
 
-B_open.grid_configure(
+button_open.grid_configure(
     row=0, column=2, ipadx=IX, padx=PX, pady=PY, sticky=tk.NSEW
 )
 
@@ -982,7 +982,7 @@ B_open.grid_configure(
 # Output File Section #
 #######################
 tk.Label(
-    F_info,
+    frame_info,
     anchor=tk.CENTER,
     bd=Border.NONE,
     bg=Color.BLACK,
@@ -994,7 +994,7 @@ tk.Label(
 ).grid_configure(row=1, column=0, padx=PX, pady=PY, sticky=tk.NSEW)
 
 tk.Entry(
-    F_info,
+    frame_info,
     bd=Border.NONE,
     fg=Color.BLACK,
     readonlybackground=Color.BUTTON,
@@ -1004,8 +1004,8 @@ tk.Entry(
     textvariable=(Var_output := tk.StringVar()),
 ).grid_configure(row=1, column=1, ipady=IY, padx=PX, pady=PY, sticky=tk.NSEW)
 
-B_show = tk.Button(
-    F_info,
+button_show = tk.Button(
+    frame_info,
     activebackground=Color.WHITE,
     anchor=tk.CENTER,
     bd=Border.WIDE,
@@ -1019,14 +1019,14 @@ B_show = tk.Button(
     takefocus=True,
 )
 
-B_show.grid_configure(
+button_show.grid_configure(
     row=1, column=2, ipadx=IX, padx=PX, pady=PY, sticky=tk.NSEW
 )
 
 ###############
 # Frame: PRNG #
 ###############
-F_prng = tk.LabelFrame(
+frame_prng = tk.LabelFrame(
     frame,
     bd=Border.THIN,
     bg=Color.BLACK,
@@ -1036,17 +1036,17 @@ F_prng = tk.LabelFrame(
     text="PRNG",
 )
 
-F_prng.pack_propagate(True)
+frame_prng.pack_propagate(True)
 
-F_prng.grid_configure(
+frame_prng.grid_configure(
     row=1, column=0, padx=PX, pady=PY, sticky=tk.NSEW
 )
 
-###################
-# PRNG Seed Entry #
-###################
-E_prng = tk.Entry(
-    F_prng,
+###############
+# Entry: PRNG #
+###############
+entry_prng = tk.Entry(
+    frame_prng,
     bd=Border.NONE,
     bg=Color.WHITE,
     disabledbackground=Color.BUTTON,
@@ -1057,16 +1057,16 @@ E_prng = tk.Entry(
     takefocus=True,
 )
 
-E_prng.bind(VEvent.PASTE, lambda e: "break")
+entry_prng.bind(VEvent.PASTE, lambda e: "break")
 
-E_prng.pack_configure(
+entry_prng.pack_configure(
     expand=True, fill=tk.BOTH, ipady=IY, padx=PX, pady=PY, side=tk.TOP
 )
 
 #################
 # Frame: Crypto #
 #################
-F_crypto = tk.LabelFrame(
+frame_crypto = tk.LabelFrame(
     frame,
     bd=Border.THIN,
     bg=Color.BLACK,
@@ -1076,17 +1076,17 @@ F_crypto = tk.LabelFrame(
     text="Encryption",
 )
 
-F_crypto.pack_propagate(True)
+frame_crypto.pack_propagate(True)
 
-F_crypto.grid_configure(
+frame_crypto.grid_configure(
     row=2, column=0, padx=PX, pady=PY, sticky=tk.NSEW
 )
 
-####################
-# Ciphers Combobox #
-####################
-X_ciphers = ttk.Combobox(
-    F_crypto,
+#####################
+# Combobox: Ciphers #
+#####################
+combobox_ciphers = ttk.Combobox(
+    frame_crypto,
     background=Color.WHITE,
     foreground=Color.BLACK,
     state=tk.DISABLED,
@@ -1094,22 +1094,22 @@ X_ciphers = ttk.Combobox(
     values=tuple(ciphers),
 )
 
-X_ciphers.current(1)
+combobox_ciphers.current(1)
 
-X_ciphers.pack_configure(
+combobox_ciphers.pack_configure(
     expand=True, fill=tk.BOTH, ipady=IY, padx=PX, pady=PY, side=tk.TOP
 )
 
-####################
-# Cipher Key Entry #
-####################
+##############
+# Entry: Key #
+##############
 nv = {
     name: (root.register(cipher.validate), *cipher.code)
     for name, cipher in ciphers.items()
 }
 
-E_key = tk.Entry(
-    F_crypto,
+entry_key = tk.Entry(
+    frame_crypto,
     bd=Border.NONE,
     bg=Color.WHITE,
     disabledbackground=Color.BUTTON,
@@ -1119,19 +1119,19 @@ E_key = tk.Entry(
     state=tk.DISABLED,
     takefocus=True,
     validate="key",
-    vcmd=nv[X_ciphers.get()],
+    vcmd=nv[combobox_ciphers.get()],
 )
 
-E_key.bind(VEvent.PASTE, lambda e: "break")
+entry_key.bind(VEvent.PASTE, lambda e: "break")
 
-E_key.pack_configure(
+entry_key.pack_configure(
     expand=True, fill=tk.BOTH, ipady=IY, padx=PX, pady=PY, side=tk.TOP
 )
 
 ##############
 # Frame: LSB #
 ##############
-F_lsb = tk.LabelFrame(
+frame_lsb = tk.LabelFrame(
     frame,
     bd=Border.THIN,
     bg=Color.BLACK,
@@ -1141,9 +1141,9 @@ F_lsb = tk.LabelFrame(
     text="LSB",
 )
 
-F_lsb.pack_propagate(True)
+frame_lsb.pack_propagate(True)
 
-F_lsb.grid_configure(
+frame_lsb.grid_configure(
     row=3, column=0, padx=PX, pady=PY, sticky=tk.NSEW
 )
 
@@ -1151,7 +1151,7 @@ F_lsb.grid_configure(
 # LSB Scales #
 ##############
 scales = [
-    tk.Scale(F_lsb, fg=Color.BLACK, from_=B, to=0, troughcolor=color)
+    tk.Scale(frame_lsb, fg=Color.BLACK, from_=B, to=0, troughcolor=color)
     for color in (Color.RED, Color.GREEN, Color.BLUE)
 ]
 
@@ -1176,41 +1176,41 @@ for scale in scales:
 ###################
 mapping = {"used": 0, "left": 0, "limit": 0}
 
-information = string.Template("${used}+${left}=${limit}")
+info = string.Template("${used}+${left}=${limit}")
 
-F_book = tk.LabelFrame(
+frame_book = tk.LabelFrame(
     frame,
     bd=Border.THIN,
     bg=Color.BLACK,
     fg=Color.WHITE,
     labelanchor=tk.SE,
     relief=tk.RIDGE,
-    text=information.substitute(mapping),
+    text=info.substitute(mapping),
 )
 
-F_book.pack_propagate(True)
+frame_book.pack_propagate(True)
 
-F_book.grid_configure(
+frame_book.grid_configure(
     row=1, column=1, rowspan=3, padx=PX, pady=PY, sticky=tk.NSEW
 )
 
-##################
-# Stego Notebook #
-##################
+###################
+# Notebook: Stego #
+###################
 tabs = {}
 
-N_stego = ttk.Notebook(
-    F_book,
+notebook_stego = ttk.Notebook(
+    frame_book,
     takefocus=True,
 )
 
-N_stego.pack_configure(
+notebook_stego.pack_configure(
     expand=True, fill=tk.BOTH, padx=PX, pady=PY, side=tk.TOP
 )
 
 for title in ["message", "decoded"]:
     tab = ScrolledText(
-        N_stego,
+        notebook_stego,
         bd=Border.NONE,
         bg=Color.BUTTON,
         fg=Color.BLACK,
@@ -1226,7 +1226,7 @@ for title in ["message", "decoded"]:
         expand=True, fill=tk.BOTH, padx=PX, pady=PY, side=tk.TOP
     )
 
-    N_stego.add(
+    notebook_stego.add(
         tab,
         state=tk.DISABLED,
         sticky=tk.NSEW,
