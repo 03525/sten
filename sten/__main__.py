@@ -1146,7 +1146,7 @@ scales = [
 ]
 
 for scale in scales:
-    scale.set(1)  # <-- Do not change the position of this line!
+    scale.set(1)  # Do not change the position of this line!
 
     scale.configure(
         bd=Border.THIN,
