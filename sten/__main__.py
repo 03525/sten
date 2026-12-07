@@ -1,7 +1,6 @@
 """LSB-based image steganography tool."""
 
 import collections
-import ctypes
 import dataclasses
 import itertools
 import math
@@ -535,13 +534,6 @@ def exception(*args) -> NoReturn:
 
 sys.excepthook = exception
 
-####################
-# Windows Specific #
-####################
-with suppress(AttributeError):
-    ctypes.windll.shcore.SetProcessDpiAwareness(2)
-    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("steg.sten")
-
 ########
 # Root #
 ########
@@ -552,8 +544,6 @@ root.report_callback_exception = exception
 root.pack_propagate(True)
 
 root.wm_protocol("WM_DELETE_WINDOW", close)
-
-root.wm_iconphoto(True, tk.PhotoImage(data=IMAGE_DATA_STEN))
 
 root.wm_title("Sten")
 
