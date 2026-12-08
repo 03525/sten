@@ -1,5 +1,3 @@
-"""LSB-based image steganography tool."""
-
 import collections
 import dataclasses
 import itertools
